@@ -8,7 +8,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "build-data": "node scripts/build-data.cjs",
-    "build-fleet-age": "node scripts/build-fleet-age.cjs"
+    "build-fleet-age": "node scripts/build-fleet-age.cjs",
+    "api": "node server/index.cjs",
+    "start": "node server/index.cjs"
   },
   "dependencies": {
     "csv-parse": "^6.1.0",
