@@ -13,7 +13,13 @@ The default port is 8787. Available GET endpoints:
 
 This version only supports the `mock` provider. It does not retrieve live flight
 data. Flight times, airports and gates are null; the returned status is a
-placeholder, not an actual flight status. The frontend is not yet connected.
+null, not an actual flight status. The frontend Flight tracker tab calls this API.
+
+For local development, run `npm run api` and `npm run dev` in separate terminals.
+Vite proxies `/api` to port 8787. If you change the API port, update the proxy.
+For separate cloud deployments, set `VITE_API_BASE` when building the frontend
+and `CORS_ORIGIN` to the frontend origin on the backend. Vite environment
+variables are public: put only the backend URL there, never provider keys.
 
 Configuration is supplied through process environment variables. `.env.example`
 documents the settings; this server does not automatically load `.env` files.

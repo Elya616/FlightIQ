@@ -5,6 +5,7 @@ import RouteDetail from './components/RouteDetail'
 import Header from './components/Header'
 import FilterWithBorderBeam from './components/FilterWithBorderBeam'
 import './App.css'
+import FlightSearch from './components/FlightSearch'
 
 const DATA_BASE = '/data'
 
@@ -139,11 +140,13 @@ function App() {
       <Header />
       <main className="main">
         <nav className="tabs">
+          <button type="button" className={tab === 'flights' ? 'active' : ''} onClick={() => setTab('flights')}>Flight tracker</button>
           <button type="button" className={tab === 'routes' ? 'active' : ''} onClick={() => setTab('routes')}>Route on-time score</button>
           <button type="button" className={tab === 'airlines' ? 'active' : ''} onClick={() => setTab('airlines')}>Airline on-time rank</button>
           <button type="button" className={tab === 'airports' ? 'active' : ''} onClick={() => setTab('airports')}>Airport on-time rank</button>
         </nav>
 
+        {tab === 'flights' && <FlightSearch />}
         {tab === 'routes' && (
           <>
             <section className="controls">
