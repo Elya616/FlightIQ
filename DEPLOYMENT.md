@@ -4,41 +4,78 @@
 
 Import this GitHub repository as a Vercel project. The root `vercel.json`
 builds the Vite frontend and the `api` directory hosts server-side functions.
-Leave `VITE_API_BASE` unset to use same-origin requests. Default deployments
-show demo mode and make no paid provider requests.
+Leave `VITE_API_BASE` unset to use same-origin requests. The default provider is
+Aviationstack. Without its key, the status page displays a not-connected message.
+The OpenSky map uses anonymous requests when no OpenSky credentials are set.
 
 To enable real data, set these server environment variables and redeploy:
 
 ```
-FLIGHT_PROVIDER=flightaware
-FLIGHTAWARE_API_KEY=<your private AeroAPI key>
+FLIGHT_PROVIDER=aviationstack
+AVIATIONSTACK_API_KEY=<your private free-plan key>
+AVIATIONSTACK_MONTHLY_LIMIT=90
+FLIGHT_CACHE_TTL_MS=600000
 ```
 
-No account subscription or paid data purchases are performed by this repository.
-FlightAware access requires your own account. Test access and monitor usage before
-opening live lookups to a broad audience. The memory cache is per function instance,
-not a shared Redis cache or global billing quota.
+Register for the Aviationstack Free plan yourself; this app does not open accounts,
+upgrade subscriptions or buy data. Free access currently allows 100 monthly
+requests for non-commercial use. Only the real-time `/v1/flights` endpoint is used;
+historical/future date parameters and automatic refresh are disabled. One page is
+retrieved per lookup; all returned matches can be selected without another request.
+
+OpenSky can be used anonymously subject to availability and IP limits. For optional
+authenticated access, create an API client on your OpenSky account and configure
+both `OPENSKY_CLIENT_ID` and `OPENSKY_CLIENT_SECRET` on the server. Passwords are not
+used. OAuth tokens are renewed server-side. Aircraft data is independent of the
+status results: callsigns are not automatically matched to commercial flight numbers.
+
+The default flight cache lasts 10 minutes and the map cache 2 minutes. Concurrent
+identical requests are combined; failed lookups are cached briefly too. A soft
+monthly request budget of 90 attempts applies PER SERVER INSTANCE and counts
+upstream attempts, including failures. It resets on process restart and is not
+shared between serverless functions/instances. It is NOT an account-wide or durable
+billing cap. Check your provider dashboard and quota settings before exposing a
+key-backed API publicly. Shared persistent metering requires additional storage.
+
+The map uses Leaflet with OpenStreetMap tiles. Attribution remains visible; browser
+caching is respected and no tile prefetch/offline features are implemented. Observe
+the tile provider usage policy when publishing or increasing traffic.
 
 ## Local development
 
 Requires Node.js 22 (recommended) and npm. Run `npm ci`, then `npm run api`
 in one terminal and `npm run dev` in another. Open the URL printed by Vite.
-Environment variables must be supplied by the shell; `.env` is not loaded by
-the standalone API. The Vite proxy expects the API on port 8787.
+Copy `.env.example` to `.env`, fill in your own Aviationstack key and leave OpenSky
+fields blank for anonymous access. Node 22+ loads `.env` for the standalone API;
+existing shell variables take precedence. Never commit `.env`. The Vite proxy
+expects the API on port 8787. Hosted deployments use their environment settings.
 
 ## Verification
 
 ```
-node --test server/flightaware.test.cjs
+npm test
 npm run build
 ```
 
-The API provides `/api/health` and `/api/flights?flight=AA100&date=YYYY-MM-DD`.
-Date is a UTC departure date. Choose from 9 days ago through tomorrow.
+API endpoints:
+
+- `/api/health` and `/api/config`: configuration readiness, no credentials.
+- `/api/flights?flight=AA100`: current flight matches, source and cache metadata.
+- `/api/aircraft?region=northeast`: airborne positions from the selected region.
+
+Map regions are `northeast`, `west`, `central`, `north_america`. The map makes no
+aircraft request until Load aircraft is clicked. Panning, filtering and selection
+are local. Grounded, missing-coordinate and stale position records are discarded.
+Snapshot and per-aircraft timestamps remain visible, including an old-data label.
+
+The legacy FlightAware adapter remains opt-in with `FLIGHT_PROVIDER=flightaware`
+and its own key. Only this adapter accepts a UTC `date` query. `mock` is an explicit
+development option and is never an automatic fallback after a live API failure.
 
 ## Remaining product work
 
 This release provides historical route scoring and a flight lookup interface.
-Accounts, cloud database, shared Redis, airport boards, live aircraft maps,
-push notifications and itinerary synchronization are not implemented yet.
+Accounts, cloud database, shared Redis, airport boards, push notifications and
+itinerary synchronization are not implemented yet. The map shows observed position
+snapshots, not predicted movements or a historical flight-track playback.
 Favorites and other browser-only storage, if added, do not replace cloud sync.

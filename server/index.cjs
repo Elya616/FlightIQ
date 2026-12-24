@@ -1,16 +1,29 @@
 const http = require('http')
 const { URL } = require('url')
+const fs = require('node:fs')
+const path = require('node:path')
+// Node 22 local convenience; hosted platforms supply environment variables directly.
+const envFile = path.join(__dirname, '..', '.env')
+if (!process.env.VERCEL && fs.existsSync(envFile) && process.loadEnvFile) process.loadEnvFile(envFile)
 const { lookup } = require('./flightaware.cjs')
+const { createAviationstack, FLIGHT_PATTERN } = require('./aviationstack.cjs')
+const { createOpenSky, REGIONS } = require('./opensky.cjs')
+const { RequestCache } = require('./provider-utils.cjs')
 
 const PORT = Number(process.env.PORT || 8787)
-const PROVIDER = process.env.FLIGHT_PROVIDER || 'mock'
-const cache = new Map()
-const CACHE_TTL_MS = Number(process.env.FLIGHT_CACHE_TTL_MS || 60_000)
+const PROVIDER = process.env.FLIGHT_PROVIDER || 'aviationstack'
+const requestedTtl = Number(process.env.FLIGHT_CACHE_TTL_MS)
+const CACHE_TTL_MS = Number.isFinite(requestedTtl) && requestedTtl >= 600000 ? Math.min(requestedTtl, 86400000) : 600000
+const flightCache = new RequestCache({ ttl: CACHE_TTL_MS })
+const mapCache = new RequestCache({ ttl: 120000, limit: 8 })
+const aviationstack = createAviationstack()
+const opensky = createOpenSky()
 
 function json(res, status, body) {
   res.writeHead(status, {
     'content-type': 'application/json; charset=utf-8',
     'access-control-allow-origin': process.env.CORS_ORIGIN || '*',
+    'access-control-allow-methods': 'GET, OPTIONS',
     'cache-control': 'no-store'
   })
   res.end(JSON.stringify(body))
@@ -32,36 +45,48 @@ function mockFlight(identifier) {
 
 async function getFlight(identifier, date) {
   const key = `${identifier.toUpperCase()}:${date}`
-  const cached = cache.get(key)
-  if (cached && cached.expiresAt > Date.now()) return cached.value
+  return flightCache.get(key, async () => {
+    if (PROVIDER === 'aviationstack') return aviationstack(identifier.toUpperCase())
+    const value = PROVIDER === 'mock' ? { ...mockFlight(identifier), date } : await lookup(identifier.toUpperCase(), date)
+    return { provider: PROVIDER, flights: [value], moreAvailable: value.moreAvailable || value.matches > 1, updatedAt: value.updatedAt }
+  })
+}
 
-  // Provider adapters belong here. Keeping this boundary server-side prevents API keys
-  // from reaching the browser and lets us switch providers without changing the UI.
-  let value
-  if (PROVIDER === 'mock') value = { ...mockFlight(identifier), date }
-  else if (PROVIDER === 'flightaware') value = await lookup(identifier.toUpperCase(), date)
-  else throw new Error(`Flight provider "${PROVIDER}" is not configured yet`)
-
-  if (cache.size >= 1000) cache.delete(cache.keys().next().value)
-  cache.set(key, { value, expiresAt: Date.now() + CACHE_TTL_MS })
-  return value
+function sendError(res, error) {
+  if (error.retryAfter) res.setHeader('retry-after', String(error.retryAfter))
+  return json(res, error.status || 502, { error: error.status ? error.message : 'The flight data service encountered an error.', code: error.code || 'provider_error' })
 }
 
 async function handler(req, res) {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`)
   if (req.method === 'OPTIONS') return json(res, 204, {})
-  if (url.pathname === '/api/health') return json(res, 200, { ok: true, provider: PROVIDER, now: new Date().toISOString() })
+  if (req.method !== 'GET') return json(res, 405, { error: 'Only GET requests are supported.' })
+  if (url.pathname === '/api/health' || url.pathname === '/api/config') return json(res, 200, {
+    ok: true, provider: PROVIDER,
+    configured: PROVIDER === 'aviationstack' ? Boolean(process.env.AVIATIONSTACK_API_KEY) : PROVIDER === 'mock' || Boolean(process.env.FLIGHTAWARE_API_KEY),
+    historicalSearch: PROVIDER === 'flightaware', flightCacheSeconds: CACHE_TTL_MS / 1000,
+    mapProvider: 'opensky', mapCacheSeconds: 120,
+    regions: Object.entries(REGIONS).map(([id, r]) => ({ id, label: r.label, bounds: r.bounds }))
+  })
+  if (url.pathname === '/api/aircraft') {
+    const region = url.searchParams.get('region') || 'northeast'
+    if (!Object.hasOwn(REGIONS, region)) return json(res, 400, { error: 'Choose a supported map region.', code: 'invalid_region' })
+    try { return json(res, 200, await mapCache.get(region, () => opensky(region))) }
+    catch (error) { return sendError(res, error) }
+  }
   if (url.pathname === '/api/flights' && req.method === 'GET') {
     const identifier = url.searchParams.get('flight')?.trim()
     if (!identifier) return json(res, 400, { error: 'Missing flight query parameter, e.g. ?flight=AA100' })
-    if (!/^(?=[A-Z0-9]{2,3}\d{1,4}$)(?=.*[A-Z])[A-Z0-9]{2,3}\d{1,4}$/.test(identifier.toUpperCase())) return json(res, 400, { error: 'Invalid flight number. Use a number such as AA100.' })
+    if (!FLIGHT_PATTERN.test(identifier.toUpperCase())) return json(res, 400, { error: 'Invalid flight number. Use a number such as AA100.' })
+    if (!['aviationstack', 'flightaware', 'mock'].includes(PROVIDER)) return json(res, 503, { error: 'Flight provider is not configured.', code: 'not_configured' })
+    if (PROVIDER === 'aviationstack' && url.searchParams.has('date')) return json(res, 400, { error: 'The free Aviationstack integration only searches current flights. Date searches are disabled.', code: 'unsupported_date' })
     const date = url.searchParams.get('date') || new Date().toISOString().slice(0, 10)
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date) return json(res, 400, { error: 'Invalid UTC departure date.' })
     const day = Math.floor(Date.parse(date) / 86400000)
     const today = Math.floor(Date.now() / 86400000)
     if (day < today - 9 || day > today + 1) return json(res, 400, { error: 'Choose a UTC departure date from 9 days ago through tomorrow.' })
     try { return json(res, 200, await getFlight(identifier, date)) }
-    catch (error) { return json(res, error.status || 503, { error: error.status ? error.message : 'Flight provider is not configured.' }) }
+    catch (error) { return sendError(res, error) }
   }
   return json(res, 404, { error: 'Not found' })
 }

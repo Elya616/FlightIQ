@@ -1,0 +1,9 @@
+.aircraft-section > p { color: var(--text-muted); }
+.aircraft-map { height: 520px; width: 100%; border: 1px solid #334155; border-radius: 12px; background: #182a36; isolation: isolate; }
+.aircraft-map .leaflet-control-attribution { font-size: 10px; }
+.map-controls { align-items: flex-end; }
+.map-summary { font-size: .82rem; }
+.aircraft-picker { margin-top: 24px; }
+.aircraft-details { margin-top: 24px; padding-top: 8px; border-top: 1px solid var(--border); }
+.aircraft-details small { color: var(--text-muted); font-weight: 400; }
+@media (max-width: 600px) { .aircraft-map { height: 380px; } .map-controls > label { width: 100%; } }

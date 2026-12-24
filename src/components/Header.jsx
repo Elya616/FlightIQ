@@ -1,13 +1,13 @@
 import { motion } from 'framer-motion'
 import './Header.css'
 
-const title = 'Route score'
+const title = 'FlightIQ'
 const letters = title.split('')
 
 export default function Header() {
   return (
     <header className="header">
-      <h1 className="title">
+      <h1 className="title" aria-label="FlightIQ">
         {letters.map((letter, i) => (
           <motion.span
             key={i}
@@ -31,7 +31,7 @@ export default function Header() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ type: 'spring', damping: 20, stiffness: 200, delay: 0.4 }}
       >
-        BTS on-time data: airline rank, airport rank, route on-time score (2024)
+        Current flight status, observed aircraft positions & historical BTS route scores (2024)
       </motion.p>
     </header>
   )

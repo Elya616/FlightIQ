@@ -149,3 +149,5 @@ Then open **http://localhost:5173** (or the port Vite prints). The app loads:
 ## License
 
 Private / project use. Data from U.S. BTS is subject to BTS terms of use.
+- **Current flight status** — Aviationstack free-plan adapter, selectable flight matches, airport-local times, gates and delays when supplied. Manual refresh with caching; requires your own API key.
+- **Aircraft map** — Leaflet/OpenStreetMap map with OpenSky positions, regional loading, local callsign filtering and aircraft details. Anonymous access or optional server-side OAuth2. See [setup and free-plan limits](DEPLOYMENT.md).

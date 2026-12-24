@@ -9,3 +9,20 @@
 .flight-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px; margin: 24px 0; }
 .flight-fields dd { margin: 8px 0 0; }
 .tabs { flex-wrap: wrap; max-width: 100%; }
+.live-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.live-heading h2, .live-heading h3 { margin: 0; }
+.live-eyebrow { font-size: .7rem; letter-spacing: .18em; margin: 0 0 8px; }
+.live-badge { background: rgba(34,211,238,.1); border: 1px solid rgba(34,211,238,.3); color: #67e8f9; padding: 6px 12px; border-radius: 24px; font-size: .8rem; }
+.flight-form { align-items: flex-end; }
+.live-input-group { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.live-input-group span { color: var(--text-muted); font-size: .85rem; }
+.live-input-group select { width: 100%; padding: 12px; border: 1px solid #48606b; border-radius: 8px; color: #fff; background: #101f2b; font: inherit; }
+.flight-picker { margin: 20px 0; }
+.flight-result { border-top: 1px solid var(--border); padding-top: 24px; margin-top: 24px; }
+.flight-route { font-size: clamp(1.8rem, 5vw, 3rem); letter-spacing: .05em; color: var(--text) !important; margin: 24px 0; }
+.flight-route span { color: #22d3ee; margin: 0 12px; }
+.live-error { border: 1px solid #be6f67; padding: 14px; border-radius: 8px; color: #fecaca !important; }
+.live-note { font-size: .86rem; }
+.live-source { font-size: .8rem; margin-top: 24px; }
+.live-source a { color: #67e8f9; }
+@media (max-width: 600px) { .flight-form .live-input-group { width: 100%; } .flight-form button { width: 100%; } }

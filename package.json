@@ -10,11 +10,13 @@
     "build-data": "node scripts/build-data.cjs",
     "build-fleet-age": "node scripts/build-fleet-age.cjs",
     "api": "node server/index.cjs",
-    "start": "node server/index.cjs"
+    "start": "node server/index.cjs",
+    "test": "node --test server/*.test.cjs"
   },
   "dependencies": {
     "csv-parse": "^6.1.0",
     "framer-motion": "^12.34.3",
+    "leaflet": "^1.9.4",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "xlsx": "^0.18.5"
