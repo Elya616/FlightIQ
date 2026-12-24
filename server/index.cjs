@@ -1,5 +1,6 @@
 const http = require('http')
 const { URL } = require('url')
+const { lookup } = require('./flightaware.cjs')
 
 const PORT = Number(process.env.PORT || 8787)
 const PROVIDER = process.env.FLIGHT_PROVIDER || 'mock'
@@ -29,15 +30,16 @@ function mockFlight(identifier) {
   }
 }
 
-async function getFlight(identifier) {
-  const key = identifier.toUpperCase()
+async function getFlight(identifier, date) {
+  const key = `${identifier.toUpperCase()}:${date}`
   const cached = cache.get(key)
   if (cached && cached.expiresAt > Date.now()) return cached.value
 
   // Provider adapters belong here. Keeping this boundary server-side prevents API keys
   // from reaching the browser and lets us switch providers without changing the UI.
   let value
-  if (PROVIDER === 'mock') value = mockFlight(key)
+  if (PROVIDER === 'mock') value = { ...mockFlight(identifier), date }
+  else if (PROVIDER === 'flightaware') value = await lookup(identifier.toUpperCase(), date)
   else throw new Error(`Flight provider "${PROVIDER}" is not configured yet`)
 
   if (cache.size >= 1000) cache.delete(cache.keys().next().value)
@@ -53,8 +55,13 @@ const server = http.createServer(async (req, res) => {
     const identifier = url.searchParams.get('flight')?.trim()
     if (!identifier) return json(res, 400, { error: 'Missing flight query parameter, e.g. ?flight=AA100' })
     if (!/^(?=[A-Z0-9]{2,3}\d{1,4}$)(?=.*[A-Z])[A-Z0-9]{2,3}\d{1,4}$/.test(identifier.toUpperCase())) return json(res, 400, { error: 'Invalid flight number. Use a number such as AA100.' })
-    try { return json(res, 200, await getFlight(identifier)) }
-    catch (error) { return json(res, 501, { error: error.message }) }
+    const date = url.searchParams.get('date') || new Date().toISOString().slice(0, 10)
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date) return json(res, 400, { error: 'Invalid UTC departure date.' })
+    const day = Math.floor(Date.parse(date) / 86400000)
+    const today = Math.floor(Date.now() / 86400000)
+    if (day < today - 9 || day > today + 1) return json(res, 400, { error: 'Choose a UTC departure date from 9 days ago through tomorrow.' })
+    try { return json(res, 200, await getFlight(identifier, date)) }
+    catch (error) { return json(res, error.status || 503, { error: error.status ? error.message : 'Flight provider is not configured.' }) }
   }
   return json(res, 404, { error: 'Not found' })
 })
