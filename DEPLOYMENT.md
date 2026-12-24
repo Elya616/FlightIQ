@@ -61,6 +61,8 @@ API endpoints:
 
 - `/api/health` and `/api/config`: configuration readiness, no credentials.
 - `/api/flights?flight=AA100`: current flight matches, source and cache metadata.
+- `/api/flights?origin=JFK&destination=LAX`: current route matches.
+- `/api/flights?origin=JFK` or `?destination=YYZ`: current airport departure/arrival matches, one page only. This is not a complete airport schedule.
 - `/api/aircraft?region=northeast`: airborne positions from the selected region.
 
 Map regions are `northeast`, `west`, `central`, `north_america`. The map makes no
@@ -74,8 +76,18 @@ development option and is never an automatic fallback after a live API failure.
 
 ## Remaining product work
 
-This release provides historical route scoring and a flight lookup interface.
-Accounts, cloud database, shared Redis, airport boards, push notifications and
-itinerary synchronization are not implemented yet. The map shows observed position
+The workspace includes a travel overview, flight/route/airport search, an aircraft
+map, browser-local saved and manual trips, and separate dated historical analysis.
+Saved trips can be refreshed only when the returned record matches their original
+departure date and airports; a daily repeated flight number does not replace them.
+Accounts, cloud database, shared Redis, complete airport boards, push notifications
+and itinerary synchronization are not implemented yet. The map shows observed position
 snapshots, not predicted movements or a historical flight-track playback.
-Favorites and other browser-only storage, if added, do not replace cloud sync.
+Trips and recent searches use localStorage, with no identity documents or tickets.
+They do not sync across devices and can be lost when browser data is cleared.
+
+Aviationstack airport timestamps are interpreted as local wall times, including
+the provider's misleading `+00:00` suffix, using its published timezone semantics.
+The adapter marks these records with `timeBasis=airport-local`; generic UTC times
+from other adapters are still converted normally. OpenSky position timestamps and
+API retrieval timestamps are actual UTC instants.

@@ -1,9 +1,97 @@
-.aircraft-section > p { color: var(--text-muted); }
-.aircraft-map { height: 520px; width: 100%; border: 1px solid #334155; border-radius: 12px; background: #182a36; isolation: isolate; }
-.aircraft-map .leaflet-control-attribution { font-size: 10px; }
-.map-controls { align-items: flex-end; }
-.map-summary { font-size: .82rem; }
-.aircraft-picker { margin-top: 24px; }
-.aircraft-details { margin-top: 24px; padding-top: 8px; border-top: 1px solid var(--border); }
-.aircraft-details small { color: var(--text-muted); font-weight: 400; }
-@media (max-width: 600px) { .aircraft-map { height: 380px; } .map-controls > label { width: 100%; } }
+.aircraft-section{
+padding:25px;
+border:1px solid var(--border);
+background:#fff;
+border-radius:13px}
+.map-controls{
+display:flex;
+align-items:flex-end;
+gap:15px;
+margin:24px 0 18px}
+.map-controls .field{
+max-width:300px}
+.map-controls .primary-button{
+height:47px}
+.aircraft-map{
+height:510px;
+width:100%;
+border:1px solid #e3eaf3;
+border-radius:11px;
+background:#f3f7fb;
+isolation:isolate}
+.aircraft-map .leaflet-control-attribution{
+font-size:9px}
+.map-summary{
+font-size:10px;
+color:#8b9db5;
+display:flex;
+justify-content:space-between;
+align-items:center;
+gap:12px;
+flex-wrap:wrap;
+margin:15px 0}
+.map-summary>span{
+display:flex;
+align-items:center;
+gap:6px}
+.map-summary strong{
+font-size:13px;
+color:#4a7cbe}
+.aircraft-picker{
+margin-top:22px;
+max-width:500px}
+.aircraft-picker select{
+font-size:12px}
+.aircraft-details{
+margin-top:24px;
+padding-top:18px;
+border-top:1px solid var(--border)}
+.aircraft-details h3{
+font-size:15px;
+display:flex;
+gap:8px;
+align-items:center;
+color:#5480bd}
+.aircraft-details small{
+color:var(--text-muted);
+font-weight:400}
+.aircraft-details .detail-grid{
+grid-template-columns:repeat(3,minmax(0,1fr))}
+.map-attribution a{
+color:#5487cf}
+.aircraft-symbol{
+background:none;
+border:0}
+.aircraft-symbol svg{
+fill:#3a83d9;
+stroke:#fff;
+stroke-width:.6;
+width:23px;
+height:23px;
+filter:drop-shadow(0 1px 2px #35577866);
+transform-origin:center}
+.aircraft-symbol.selected svg{
+fill:#e9a333;
+stroke:#9e671d;
+stroke-width:.7}
+.aircraft-symbol:hover svg{
+fill:#174ba6}
+@media(max-width:700px){
+.aircraft-section{
+padding:19px 16px}
+.map-controls{
+flex-wrap:wrap;
+gap:12px}
+.map-controls .field{
+max-width:none;
+flex-basis:100%}
+.map-controls button{
+width:100%}
+.aircraft-map{
+height:400px}
+.aircraft-details .detail-grid{
+grid-template-columns:repeat(2,minmax(0,1fr))}
+.map-summary{
+font-size:9px;
+line-height:1.8}
+}

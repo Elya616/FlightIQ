@@ -1,16 +1,20 @@
-# FlightIQ — Route Score & On-Time Analytics
+# FlightIQ — North American Travel Workspace
 
-A web app that generates **airline on-time rankings**, **airport on-time rankings**, and **route-level composite scores** from U.S. BTS (Bureau of Transportation Statistics) data. Scores combine historical on-time performance, flight volume, monthly stability, baggage mishandling rates, and fleet age into a single 0–100 FlightIQ Score.
+A Chinese-first travel workspace for current flight lookups, observed aircraft positions and browser-local itineraries. Current data comes from Aviationstack and OpenSky; the existing BTS historical scoring model remains in a separate, clearly dated analysis page. See [setup and limitations](DEPLOYMENT.md).
 
 ---
 
 ## Features
 
-- **Route on-time score** — Filter by time (month), airline, origin, and destination; sort by score, on-time %, delay rate, or flight count. Pagination (80 routes per page).
+- **Travel overview** — A task-focused blue-and-white workspace, persistent navigation, mobile bottom navigation, recent searches and saved-trip previews.
+- **Current flight status** — Search by flight number, route or airport using the free Aviationstack flights endpoint. Source timestamps, cache labels and available flight dates stay visible. Filters and pagination are local.
+- **Aircraft map** — OpenSky positions on Leaflet/OpenStreetMap, directional aircraft icons, region selection and local callsign filtering.
+- **My trips** — Save query results or add a clearly labeled manual itinerary, remove records and refresh the exact saved date/route when available. Local browser storage only; no cloud sync or login is implied.
+- **Route on-time score** — Historical BTS samples, separate from current status. Filter by month, airline and airports; sort by score, on-time %, delay rate or flight count. Pagination (12 routes per page).
 - **Airline on-time rank** — Table of carriers with annual on-time % (from BTS Marketing rankings).
 - **Airport on-time rank** — Table of airports with codes and on-time %.
 - **Score breakdown** — Click any route to see a detailed panel: formula, five factor scores, weights, and contributions (on-time %, flight volume, monthly stability, baggage, fleet age).
-- **Resn-style UI** — Mesh gradient background, glassmorphism cards, 3D tilt and glare on route cards, count-up score animation, staggered list entrance, border-beam focus on Origin/Destination selects.
+- **Data clarity** — Native selects use explicit light backgrounds and dark text. The original 2024 sample year is displayed only in historical analysis/help, not as the current flight-data year.
 
 ---
 
@@ -132,12 +136,15 @@ Then open **http://localhost:5173** (or the port Vite prints). The app loads:
 │   ├── build-fleet-age.cjs
 │   └── airline_id_to_carrier.json   # BTS AIRLINE_ID → IATA 2-letter code
 ├── src/
-│   ├── App.jsx            # Tabs, filters, pagination, route list + detail
+│   ├── App.jsx            # Workspace shell, navigation, overview and data help
 │   ├── data/
 │   │   └── routes.js      # Scoring: WEIGHTS, calcScore, getGrade, processRoutes
 │   └── components/
-│       ├── Header.jsx     # Title + letter animation
-│       ├── RouteCard.jsx  # 3D tilt, glare, count-up score
+│       ├── FlightSearch.jsx # Current flight/route/airport search
+│       ├── FlightCard.jsx   # Local airport times and flight details
+│       ├── Trips.jsx        # Browser-local saved/manual itineraries
+│       ├── HistoricalData.jsx # Dated historical analysis, lazy-loaded
+│       ├── RouteCard.jsx    # Historical route summary
 │       ├── RouteDetail.jsx
 │       ├── CountUpScore.jsx
 │       └── FilterWithBorderBeam.jsx
@@ -149,5 +156,3 @@ Then open **http://localhost:5173** (or the port Vite prints). The app loads:
 ## License
 
 Private / project use. Data from U.S. BTS is subject to BTS terms of use.
-- **Current flight status** — Aviationstack free-plan adapter, selectable flight matches, airport-local times, gates and delays when supplied. Manual refresh with caching; requires your own API key.
-- **Aircraft map** — Leaflet/OpenStreetMap map with OpenSky positions, regional loading, local callsign filtering and aircraft details. Anonymous access or optional server-side OAuth2. See [setup and free-plan limits](DEPLOYMENT.md).

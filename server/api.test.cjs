@@ -22,5 +22,8 @@ test('API exposes safe config and rejects invalid, unsupported and unconfigured 
   assert.equal(missing.status, 503)
   assert.equal((await missing.json()).code, 'not_configured')
   assert.equal((await fetch(`${base}/api/aircraft?region=global`)).status, 400)
+  assert.equal((await fetch(`${base}/api/flights?origin=123`)).status, 400)
+  assert.equal((await fetch(`${base}/api/flights?origin=JFK&destination=JFK`)).status, 400)
+  assert.equal((await fetch(`${base}/api/flights?origin=JFK`)).status, 503)
   assert.equal((await fetch(`${base}/api/flights?flight=AA100`, { method: 'POST' })).status, 405)
 })

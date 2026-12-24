@@ -25,6 +25,7 @@ test('Aviationstack uses HTTPS, exact number filters, no paid date parameter, an
   assert.equal(result.flights[0].delayMinutes.arrival, 0)
   assert.equal(result.flights[0].gate.departure, null)
   assert.equal(result.flights[0].timezones.departure, 'America/New_York')
+  assert.equal(result.flights[0].timeBasis, 'airport-local')
   assert.equal(JSON.stringify(result).includes('test-only'), false)
   await lookup('AAL100')
 })
@@ -40,6 +41,35 @@ test('Aviationstack stops before network calls without a key or after budget, re
   clock = Date.parse('2027-01-01T12:00:00Z')
   await lookup('AA100')
   assert.equal(calls, 2)
+})
+
+test('route and airport filters stay on the free flights endpoint and discard unrelated records', async () => {
+  let calls = 0
+  const lookup = createAviationstack({ apiKey: 'test-only', now, fetchImpl: async url => {
+    calls++
+    assert.equal(url.pathname, '/v1/flights')
+    assert.equal(url.searchParams.get('dep_iata'), 'JFK')
+    assert.equal(url.searchParams.get('arr_iata'), calls === 1 ? 'LAX' : null)
+    assert.equal(url.searchParams.has('flight_date'), false)
+    return response({ data: [flight, { ...flight, departure: { iata: 'YYZ' } }] })
+  } })
+  assert.equal((await lookup({ origin: 'jfk', destination: 'lax' })).flights.length, 1)
+  assert.equal((await lookup({ origin: 'JFK' })).flights.length, 1)
+  await assert.rejects(lookup({ origin: 'JFK', destination: 'JFK' }), { status: 400 })
+  await assert.rejects(lookup({ origin: '123' }), { status: 400 })
+  assert.equal(calls, 2)
+})
+
+test('saved trip identity distinguishes dates and routes; status remains unknown without provider evidence', async () => {
+  const { flightKey, statusInfo, timeParts } = await import('../src/data/travel.js')
+  const f = { identifier: 'AA100', date: '2026-12-24', airports: { origin: 'JFK', destination: 'LHR' } }
+  assert.notEqual(flightKey(f), flightKey({ ...f, date: '2026-12-25' }))
+  assert.deepEqual(statusInfo(f), ['状态待更新', 'manual'])
+  assert.deepEqual(statusInfo({ ...f, manual: true, status: 'active' }), ['手动记录', 'manual'])
+  assert.equal(timeParts(null).time, '—:—')
+  assert.equal(timeParts('2026-12-24T13:00:00Z', 'America/New_York').time, '08:00')
+  assert.equal(timeParts('2026-12-24T18:00:00+00:00', 'America/New_York', 'airport-local').time, '18:00')
+  assert.equal(timeParts('2026-12-25T06:20:00+00:00', 'Europe/London', 'airport-local').date, '12/25')
 })
 
 test('Aviationstack handles HTTP-200 API errors without exposing provider details', async () => {

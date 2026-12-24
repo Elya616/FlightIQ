@@ -6,7 +6,7 @@ const path = require('node:path')
 const envFile = path.join(__dirname, '..', '.env')
 if (!process.env.VERCEL && fs.existsSync(envFile) && process.loadEnvFile) process.loadEnvFile(envFile)
 const { lookup } = require('./flightaware.cjs')
-const { createAviationstack, FLIGHT_PATTERN } = require('./aviationstack.cjs')
+const { createAviationstack, validateQuery } = require('./aviationstack.cjs')
 const { createOpenSky, REGIONS } = require('./opensky.cjs')
 const { RequestCache } = require('./provider-utils.cjs')
 
@@ -43,10 +43,11 @@ function mockFlight(identifier) {
   }
 }
 
-async function getFlight(identifier, date) {
-  const key = `${identifier.toUpperCase()}:${date}`
+async function getFlight(query, date) {
+  const identifier = query.flight
+  const key = `${identifier || ''}:${query.origin || ''}:${query.destination || ''}:${date}`
   return flightCache.get(key, async () => {
-    if (PROVIDER === 'aviationstack') return aviationstack(identifier.toUpperCase())
+    if (PROVIDER === 'aviationstack') return aviationstack(query)
     const value = PROVIDER === 'mock' ? { ...mockFlight(identifier), date } : await lookup(identifier.toUpperCase(), date)
     return { provider: PROVIDER, flights: [value], moreAvailable: value.moreAvailable || value.matches > 1, updatedAt: value.updatedAt }
   })
@@ -75,17 +76,18 @@ async function handler(req, res) {
     catch (error) { return sendError(res, error) }
   }
   if (url.pathname === '/api/flights' && req.method === 'GET') {
-    const identifier = url.searchParams.get('flight')?.trim()
-    if (!identifier) return json(res, 400, { error: 'Missing flight query parameter, e.g. ?flight=AA100' })
-    if (!FLIGHT_PATTERN.test(identifier.toUpperCase())) return json(res, 400, { error: 'Invalid flight number. Use a number such as AA100.' })
+    let query
+    try { query = validateQuery(Object.fromEntries(['flight', 'origin', 'destination'].map(key => [key, url.searchParams.get(key)]))) }
+    catch (error) { return sendError(res, error) }
     if (!['aviationstack', 'flightaware', 'mock'].includes(PROVIDER)) return json(res, 503, { error: 'Flight provider is not configured.', code: 'not_configured' })
+    if (PROVIDER !== 'aviationstack' && (!query.flight || query.origin || query.destination)) return json(res, 400, { error: 'Airport searches require the Aviationstack integration.', code: 'unsupported_query' })
     if (PROVIDER === 'aviationstack' && url.searchParams.has('date')) return json(res, 400, { error: 'The free Aviationstack integration only searches current flights. Date searches are disabled.', code: 'unsupported_date' })
     const date = url.searchParams.get('date') || new Date().toISOString().slice(0, 10)
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date) return json(res, 400, { error: 'Invalid UTC departure date.' })
     const day = Math.floor(Date.parse(date) / 86400000)
     const today = Math.floor(Date.now() / 86400000)
     if (day < today - 9 || day > today + 1) return json(res, 400, { error: 'Choose a UTC departure date from 9 days ago through tomorrow.' })
-    try { return json(res, 200, await getFlight(identifier, date)) }
+    try { return json(res, 200, await getFlight(query, date)) }
     catch (error) { return sendError(res, error) }
   }
   return json(res, 404, { error: 'Not found' })

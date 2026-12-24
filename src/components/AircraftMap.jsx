@@ -2,16 +2,17 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { getLiveData } from '../data/live-api'
-import './FlightSearch.css'
+import { friendlyError } from '../data/travel'
+import Icon from './Icon'
 import './AircraftMap.css'
 
 const REGIONS = [
-  { id: 'northeast', label: 'Northeast US & Eastern Canada', bounds: [[36, -85], [49, -65]] },
-  { id: 'west', label: 'US & Canada West Coast', bounds: [[30, -130], [55, -110]] },
-  { id: 'central', label: 'Central US & Canada', bounds: [[25, -110], [55, -85]] },
-  { id: 'north_america', label: 'North America', bounds: [[15, -170], [75, -50]] }
+  { id: 'northeast', label: '美国东北部 / 加拿大东部', bounds: [[36, -85], [49, -65]] },
+  { id: 'west', label: '美国 / 加拿大西海岸', bounds: [[30, -130], [55, -110]] },
+  { id: 'central', label: '美国 / 加拿大中部', bounds: [[25, -110], [55, -85]] },
+  { id: 'north_america', label: '北美全域', bounds: [[15, -170], [75, -50]] }
 ]
-const formatNumber = (value, factor, unit) => Number.isFinite(value) ? `${Math.round(value * factor).toLocaleString()} ${unit}` : 'Unavailable'
+const formatNumber = (value, factor, unit) => Number.isFinite(value) ? `${Math.round(value * factor).toLocaleString()} ${unit}` : '未提供'
 
 export default function AircraftMap() {
   const [region, setRegion] = useState('northeast')
@@ -60,10 +61,10 @@ export default function AircraftMap() {
     if (!layer.current) return
     layer.current.clearLayers()
     for (const a of aircraft) {
-      const marker = L.circleMarker([a.latitude, a.longitude], {
-        radius: selected?.icao24 === a.icao24 ? 7 : 4,
-        color: selected?.icao24 === a.icao24 ? '#fbbf24' : '#0891b2', weight: 1,
-        fillColor: selected?.icao24 === a.icao24 ? '#fbbf24' : '#22d3ee', fillOpacity: .9
+      const marker = L.marker([a.latitude, a.longitude], {
+        keyboard: false,
+        icon: L.divIcon({ className: `aircraft-symbol ${selected?.icao24 === a.icao24 ? 'selected' : ''}`, iconSize: [23, 23], iconAnchor: [11.5, 11.5],
+          html: `<svg viewBox="0 0 24 24" style="transform:rotate(${Number.isFinite(a.heading) ? a.heading : 0}deg)" aria-hidden="true"><path d="m12 2-3 7-6 3v2l7-2v6l-2 2v1l4-1 4 1v-1l-2-2v-6l7 2v-2l-6-3Z"/></svg>` })
       })
       const label = document.createElement('span')
       label.textContent = a.callsign || a.icao24
@@ -99,7 +100,7 @@ export default function AircraftMap() {
       setSelected(null)
       setClock(Date.now())
     } catch (err) {
-      if (active.current === controller) setError(controller.signal.aborted ? 'The position request timed out. Try again later.' : err.message)
+      if (active.current === controller) setError(controller.signal.aborted ? '位置查询超时，请稍后重试。' : friendlyError(err))
     } finally {
       clearTimeout(timeout)
       if (active.current === controller) setBusy(false)
@@ -107,38 +108,38 @@ export default function AircraftMap() {
   }
 
   const stale = snapshot && clock - Date.parse(snapshot.sourceTime) > 180000
-  return <section className="controls aircraft-section" aria-labelledby="aircraft-title">
-    <div className="live-heading"><div><p className="live-eyebrow">NORTH AMERICAN AIRSPACE</p><h2 id="aircraft-title">Aircraft map</h2></div><span className="live-badge">OpenSky · Manual refresh</span></div>
-    <p>Explore observed airborne aircraft. Choose a region, then load positions. Panning and zooming do not request additional flight data.</p>
+  return <section className="aircraft-section" aria-labelledby="aircraft-title">
+    <div className="section-heading"><h2 id="aircraft-title">北美空域观察</h2><span className="source-tag"><i />OpenSky 观测位置</span></div>
+    <p className="muted">选择区域后加载当前飞机。位置按快照展示，拖动地图和筛选不消耗新的航班查询。</p>
     <div className="flight-form map-controls">
-      <label className="live-input-group" htmlFor="map-region"><span>Coverage region</span><select id="map-region" value={region} onChange={e => changeRegion(e.target.value)}>{REGIONS.map(r => <option key={r.id} value={r.id}>{r.label}</option>)}</select></label>
-      <button type="button" disabled={busy} onClick={load}>{busy ? 'Loading…' : snapshot ? 'Refresh positions' : 'Load aircraft'}</button>
-      <label className="live-input-group" htmlFor="callsign-filter"><span>Filter callsign or transponder (no API request)</span><input id="callsign-filter" placeholder="AAL, ACA, a1b2c3…" value={filter} onChange={e => { setFilter(e.target.value); setSelected(null) }} /></label>
+      <label className="field" htmlFor="map-region"><span>查看区域</span><select id="map-region" value={region} onChange={e => changeRegion(e.target.value)}>{REGIONS.map(r => <option key={r.id} value={r.id}>{r.label}</option>)}</select></label>
+      <label className="field" htmlFor="callsign-filter"><span>筛选呼号 / 飞机识别码</span><input id="callsign-filter" placeholder="例如 AAL / ACA" value={filter} onChange={e => { setFilter(e.target.value); setSelected(null) }} /></label>
+      <button className="primary-button" type="button" disabled={busy} onClick={load}><Icon name="refresh" size={17} />{busy ? '加载中…' : snapshot ? '刷新位置' : '加载当前飞机'}</button>
     </div>
-    {error && <p className="live-error" role="alert">{error}{snapshot ? ' Previously retrieved positions remain visible.' : ''}</p>}
-    {busy && <p role="status">Retrieving OpenSky positions…</p>}
-    {tileError && <p className="live-note" role="status">Some map tiles could not load. Aircraft coordinates remain available in the selector below.</p>}
-    {snapshot ? <p className="map-summary" role="status">{aircraft.length.toLocaleString()} visible / {snapshot.aircraft.length.toLocaleString()} observed · Source snapshot: {new Date(snapshot.sourceTime).toLocaleString()} · {snapshot.cached ? 'Cached, up to 2 minutes' : 'New request'}{stale ? ' · OLD SNAPSHOT — refresh before relying on these positions' : ''}</p>
-      : <p className="live-note">No aircraft data loaded yet. The map does not generate demo aircraft.</p>}
-    <div className="aircraft-map" ref={element} role="region" aria-label="Interactive aircraft position map" />
-    {snapshot && !aircraft.length && <p role="status">No airborne aircraft with recent positions were returned for this view. Coverage is not complete.</p>}
-    {aircraft.length > 0 && <label className="live-input-group aircraft-picker" htmlFor="aircraft-picker"><span>Select an aircraft (also available by clicking a map dot)</span><select id="aircraft-picker" value={selected?.icao24 || ''} onChange={e => {
+    {error && <p className="error-message" role="alert">{error}{snapshot ? ' 当前仍显示上次取得的位置。' : ''}</p>}
+    {busy && <p className="muted" role="status">正在获取 OpenSky 观测位置…</p>}
+    {tileError && <p className="warning-message" role="status">部分底图未能加载，飞机坐标仍可在下方列表中查看。</p>}
+    {snapshot ? <div className="map-summary" role="status"><span><i className="online-dot" /><strong>{aircraft.length.toLocaleString()}</strong> 架可见 / {snapshot.aircraft.length.toLocaleString()} 架观测</span><span>观测时间 {new Date(snapshot.sourceTime).toLocaleString('zh-CN')} · {snapshot.cached ? '缓存快照（约 2 分钟）' : '本次获取'}{stale ? ' · 快照已过时，请刷新' : ''}</span></div>
+      : <div className="map-summary"><span><Icon name="info" size={15} />点击「加载当前飞机」获取真实位置</span><span>按需更新 · 不生成演示飞机</span></div>}
+    <div className="aircraft-map" ref={element} role="region" aria-label="飞机位置交互地图" />
+    {snapshot && !aircraft.length && <p className="muted" role="status">当前筛选下没有近期位置有效的空中飞机。接收站覆盖并非完整。</p>}
+    {aircraft.length > 0 && <label className="field aircraft-picker" htmlFor="aircraft-picker"><span>选择飞机，或直接点击地图上的飞机图标</span><select id="aircraft-picker" value={selected?.icao24 || ''} onChange={e => {
       const a = aircraft.find(item => item.icao24 === e.target.value)
       setSelected(a || null)
       if (a) map.current?.panTo([a.latitude, a.longitude])
-    }}><option value="">Choose an aircraft</option>{aircraft.map(a => <option key={a.icao24} value={a.icao24}>{a.callsign || 'No callsign'} · {a.icao24}</option>)}</select></label>}
-    {selected && <article className="aircraft-details" aria-label="Selected aircraft">
-      <h3>{selected.callsign || 'No callsign'} <small> · {selected.icao24}</small></h3>
-      <dl className="flight-fields">
-        <div><dt>Position</dt><dd>{selected.latitude.toFixed(3)}, {selected.longitude.toFixed(3)}</dd></div>
-        <div><dt>Barometric altitude</dt><dd>{formatNumber(selected.altitudeMeters, 3.28084, 'ft')}</dd></div>
-        <div><dt>Ground speed</dt><dd>{formatNumber(selected.speedMetersPerSecond, 1.94384, 'knots')}</dd></div>
-        <div><dt>Heading</dt><dd>{formatNumber(selected.heading, 1, '°')}</dd></div>
-        <div><dt>Registration country</dt><dd>{selected.registrationCountry || 'Unavailable'}</dd></div>
-        <div><dt>Position reported</dt><dd>{new Date(selected.positionTime).toLocaleString()}</dd></div>
+    }}><option value="">选择一架飞机</option>{aircraft.map(a => <option key={a.icao24} value={a.icao24}>{a.callsign || '呼号未提供'} · {a.icao24}</option>)}</select></label>}
+    {selected && <article className="aircraft-details" aria-label="飞机详情">
+      <h3><Icon name="plane" />{selected.callsign || '呼号未提供'} <small> · {selected.icao24}</small></h3>
+      <dl className="detail-grid">
+        <div><dt>经纬度</dt><dd>{selected.latitude.toFixed(3)}, {selected.longitude.toFixed(3)}</dd></div>
+        <div><dt>气压高度</dt><dd>{formatNumber(selected.altitudeMeters, 3.28084, '英尺')}</dd></div>
+        <div><dt>地速</dt><dd>{formatNumber(selected.speedMetersPerSecond, 1.94384, '节')}</dd></div>
+        <div><dt>航向</dt><dd>{formatNumber(selected.heading, 1, '°')}</dd></div>
+        <div><dt>注册国家</dt><dd>{selected.registrationCountry || '未提供'}</dd></div>
+        <div><dt>位置报告时间</dt><dd>{new Date(selected.positionTime).toLocaleString('zh-CN')}</dd></div>
       </dl>
-      <p className="live-note">Callsigns are transponder observations, not confirmed ticket flight numbers. This map does not infer destinations, cancellations or delays.</p>
+      <p className="data-caption">呼号为飞机应答机报告，不能直接视为机票航班号。此页面不推断目的地、延误或取消情况。</p>
     </article>}
-    <p className="live-source">Aircraft data: <a href="https://opensky-network.org/" target="_blank" rel="noreferrer">The OpenSky Network</a> · <a href="https://doi.org/10.1109/IPSN.2014.6846745" target="_blank" rel="noreferrer">OpenSky research citation</a>. Coverage depends on receivers. Free personal/non-profit use is subject to OpenSky terms. Recent positions only; no flight tracks are reconstructed.</p>
+    <p className="data-caption map-attribution">飞机数据：<a href="https://opensky-network.org/" target="_blank" rel="noreferrer">The OpenSky Network</a> · <a href="https://doi.org/10.1109/IPSN.2014.6846745" target="_blank" rel="noreferrer">研究来源</a>。免费个人 / 非营利用途受来源条款约束。展示近期位置快照，不补全缺失航迹。</p>
   </section>
 }

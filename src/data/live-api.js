@@ -10,7 +10,7 @@ export async function getLiveData(endpoint, signal) {
   let data
   try { data = await response.json() }
   catch { throw new Error('The flight service returned an unreadable response.') }
-  if (!response.ok) throw new Error(data.error || 'The flight service is unavailable.')
+  if (!response.ok) throw Object.assign(new Error(data.error || 'The flight service is unavailable.'), { code: data.code, status: response.status })
   return data
 }
 
