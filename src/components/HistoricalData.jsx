@@ -115,7 +115,7 @@ function HistoricalData() {
         <div className="history-loading">
           <div className="loading-wrap" role="status" aria-label="Loading">
             <div className="loading-spinner" />
-            <p className="loading-text">正在读取历史样本…</p>
+            <p className="loading-text">Loading historical samples…</p>
           </div>
         </div>
       </div>
@@ -124,19 +124,19 @@ function HistoricalData() {
   if (error) {
     return (
       <div className="historical-workspace">
-        <p role="alert" className="error-message">历史数据暂时无法读取，请稍后重试。{error}</p>
+        <p role="alert" className="error-message">Historical data is unavailable. Please try again later. {error}</p>
       </div>
     )
   }
 
   return (
     <div className="historical-workspace">
-      <div className="archive-notice"><strong>BTS 历史样本 · {[...new Set(periodOptions.map(p => p.year))].join(' / ') || '年份未提供'}</strong><span>用于比较长期准点表现，不代表今天的航班状态。实时查询请使用「航班动态」。</span></div>
+      <div className="archive-notice"><strong>Historical BTS sample · {[...new Set(periodOptions.map(p => p.year))].join(' / ') || 'Year unavailable'}</strong><span>Past on-time performance, not current flight status. Use Flight status for current lookups.</span></div>
       <div className="history-content">
         <nav className="tabs">
-          <button type="button" className={tab === 'routes' ? 'active' : ''} onClick={() => setTab('routes')}>航线可靠性</button>
-          <button type="button" className={tab === 'airlines' ? 'active' : ''} onClick={() => setTab('airlines')}>航空公司排名</button>
-          <button type="button" className={tab === 'airports' ? 'active' : ''} onClick={() => setTab('airports')}>机场准点排名</button>
+          <button type="button" className={tab === 'routes' ? 'active' : ''} onClick={() => setTab('routes')}>Route reliability</button>
+          <button type="button" className={tab === 'airlines' ? 'active' : ''} onClick={() => setTab('airlines')}>Airline rankings</button>
+          <button type="button" className={tab === 'airports' ? 'active' : ''} onClick={() => setTab('airports')}>Airport rankings</button>
         </nav>
 
         {tab === 'routes' && (
@@ -144,9 +144,9 @@ function HistoricalData() {
             <section className="controls">
               <div className="filters">
                 <label className="filter-group">
-                  <span className="filter-label">样本月份</span>
+                  <span className="filter-label">Sample month</span>
                   <select value={filterPeriod} onChange={e => setFilterPeriod(e.target.value)}>
-                    <option value="">全年</option>
+                    <option value="">Full year</option>
                     {periodOptions.map(opt => (
                       <option key={opt.year + '-' + opt.month} value={opt.year + '-' + opt.month}>{['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][opt.month - 1]}</option>
                     ))}
@@ -156,9 +156,9 @@ function HistoricalData() {
                   )}
                 </label>
                 <label className="filter-group">
-                  <span className="filter-label">航空公司</span>
+                  <span className="filter-label">Airline</span>
                   <select value={filterAirline} onChange={e => setFilterAirline(e.target.value)}>
-                    <option value="">全部航空公司</option>
+                    <option value="">All airlines</option>
                     {carriers.map(c => (
                       <option key={c.code} value={c.code}>{c.name}</option>
                     ))}
@@ -168,18 +168,18 @@ function HistoricalData() {
                   )}
                 </label>
                 <FilterWithBorderBeam>
-                  <span className="filter-label">出发机场</span>
+                  <span className="filter-label">Departure airport</span>
                   <select value={filterFrom} onChange={e => setFilterFrom(e.target.value)}>
-                    <option value="">全部出发机场</option>
+                    <option value="">All departure airports</option>
                     {airports.map(a => (
                       <option key={a.code} value={a.code}>{a.code} {a.name.replace(/\s*\([A-Z]{3}\)\s*$/, '')}</option>
                     ))}
                   </select>
                 </FilterWithBorderBeam>
                 <FilterWithBorderBeam>
-                  <span className="filter-label">到达机场</span>
+                  <span className="filter-label">Arrival airport</span>
                   <select value={filterTo} onChange={e => setFilterTo(e.target.value)}>
-                    <option value="">全部到达机场</option>
+                    <option value="">All arrival airports</option>
                     {airports.map(a => (
                       <option key={a.code} value={a.code}>{a.code} {a.name.replace(/\s*\([A-Z]{3}\)\s*$/, '')}</option>
                     ))}
@@ -188,19 +188,19 @@ function HistoricalData() {
               </div>
               {periodOptions.length > 1 && (
                 <p className="controls-note">
-                  选择月份后使用该月可用的准点率、延误率和航班量计算；全年视图使用年度汇总。评分反映历史样本。
+                  Monthly views use available monthly on-time, delay and volume data. The full-year view uses annual aggregates. Scores describe historical samples.
                 </p>
               )}
               <div className="sort-row">
-                <span className="sort-label">排序</span>
+                <span className="sort-label">Sort by</span>
                 <select value={sortBy} onChange={e => setSortBy(e.target.value)}>
-                  <option value="score">综合评分</option>
-                  <option value="onTimePct">准点率</option>
-                  <option value="delayRate">延误率</option>
-                  <option value="flightCount">航班量</option>
+                  <option value="score">Composite score</option>
+                  <option value="onTimePct">On-time rate</option>
+                  <option value="delayRate">Delay rate</option>
+                  <option value="flightCount">Flight volume</option>
                 </select>
                 <button type="button" className="order-btn" onClick={() => setOrder(o => (o === 'desc' ? 'asc' : 'desc'))}>
-                  {order === 'desc' ? '从高到低 ↓' : '从低到高 ↑'}
+                  {order === 'desc' ? 'High to low ↓' : 'Low to high ↑'}
                 </button>
               </div>
             </section>
@@ -217,8 +217,8 @@ function HistoricalData() {
                 ))}
                 {filteredAndSorted.length === 0 ? (
                   <div className="empty-state-route">
-                    <p className="empty-title">未找到匹配的历史航线</p>
-                    <p className="empty-desc">可以调整月份、航司或机场。此数据集只包含部分美国航线。</p>
+                    <p className="empty-title">No matching historical routes</p>
+                    <p className="empty-desc">Try another month, airline or airport. This dataset covers a subset of U.S. routes.</p>
                   </div>
                 ) : totalPages > 1 && (
                   <nav className="pagination" aria-label="Page navigation">
@@ -228,7 +228,7 @@ function HistoricalData() {
                       onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                       disabled={currentPage === 1}
                     >
-                      ← 上一页
+                      ← Previous
                     </button>
                     <label className="pagination-page-select">
                       <span className="pagination-label">Page</span>
@@ -252,13 +252,13 @@ function HistoricalData() {
                       onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                       disabled={currentPage === totalPages}
                     >
-                      下一页 →
+                      Next →
                     </button>
                   </nav>
                 )}
               </div>
               {selected && (
-                <RouteDetail route={selected} periodLabel={filterPeriod || '全年样本'} onClose={() => setSelectedId(null)} />
+                <RouteDetail route={selected} periodLabel={filterPeriod || 'Full-year sample'} onClose={() => setSelectedId(null)} />
               )}
             </div>
           </>
@@ -268,7 +268,7 @@ function HistoricalData() {
           <div className="table-wrap">
             <table className="rank-table">
               <thead>
-                <tr><th>历史排名</th><th>航空公司</th><th>年度准点率</th></tr>
+                <tr><th>Historical rank</th><th>Airline</th><th>Annual on-time rate</th></tr>
               </thead>
               <tbody>
                 {airlines.map(a => {
@@ -290,7 +290,7 @@ function HistoricalData() {
           <div className="table-wrap">
             <table className="rank-table">
               <thead>
-                <tr><th>历史排名</th><th>机场</th><th>代码</th><th>年度准点率</th></tr>
+                <tr><th>Historical rank</th><th>Airport</th><th>Code</th><th>Annual on-time rate</th></tr>
               </thead>
               <tbody>
                 {airports.map(a => {

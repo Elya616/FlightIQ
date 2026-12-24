@@ -64,8 +64,8 @@ test('saved trip identity distinguishes dates and routes; status remains unknown
   const { flightKey, statusInfo, timeParts } = await import('../src/data/travel.js')
   const f = { identifier: 'AA100', date: '2026-12-24', airports: { origin: 'JFK', destination: 'LHR' } }
   assert.notEqual(flightKey(f), flightKey({ ...f, date: '2026-12-25' }))
-  assert.deepEqual(statusInfo(f), ['状态待更新', 'manual'])
-  assert.deepEqual(statusInfo({ ...f, manual: true, status: 'active' }), ['手动记录', 'manual'])
+  assert.deepEqual(statusInfo(f), ['Status unavailable', 'manual'])
+  assert.deepEqual(statusInfo({ ...f, manual: true, status: 'active' }), ['Manual entry', 'manual'])
   assert.equal(timeParts(null).time, '—:—')
   assert.equal(timeParts('2026-12-24T13:00:00Z', 'America/New_York').time, '08:00')
   assert.equal(timeParts('2026-12-24T18:00:00+00:00', 'America/New_York', 'airport-local').time, '18:00')

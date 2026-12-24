@@ -22,5 +22,5 @@ export function flightTime(value, timezone) {
   if (!Number.isFinite(date.getTime())) return 'Unavailable'
   try {
     return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: timezone || 'UTC' }).format(date) + ` (${timezone || 'UTC'})`
-  } catch { return date.toLocaleString() + ' (device timezone)' }
+  } catch { return date.toLocaleString('en-US') + ' (device timezone)' }
 }

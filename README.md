@@ -1,6 +1,6 @@
 # FlightIQ — North American Travel Workspace
 
-A Chinese-first travel workspace for current flight lookups, observed aircraft positions and browser-local itineraries. Current data comes from Aviationstack and OpenSky; the existing BTS historical scoring model remains in a separate, clearly dated analysis page. See [setup and limitations](DEPLOYMENT.md).
+An English-language travel workspace for current flight lookups, observed aircraft positions and browser-local itineraries. Current data comes from Aviationstack and OpenSky; the existing BTS historical scoring model remains in a separate, clearly dated analysis page. See [setup and limitations](DEPLOYMENT.md).
 
 ---
 

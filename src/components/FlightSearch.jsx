@@ -44,7 +44,7 @@ export default function FlightSearch({ config, preset, onNavigate, compact = fal
       setResult(data)
       setLastSearch({ query, mode: queryMode, result: data })
     } catch (err) {
-      if (active.current === controller) setError(controller.signal.aborted ? '查询超时，请稍后重试。' : friendlyError(err))
+      if (active.current === controller) setError(controller.signal.aborted ? 'The search timed out. Please try again later.' : friendlyError(err))
     } finally { clearTimeout(timer); if (active.current === controller) setBusy(false) }
   }
   function search(event) {
@@ -52,14 +52,14 @@ export default function FlightSearch({ config, preset, onNavigate, compact = fal
     let query
     if (mode === 'flight') {
       const flight = input.replace(/\s/g, '').toUpperCase()
-      if (!/^(?=.*[A-Z])(?:[A-Z0-9]{2}|[A-Z]{3})\d{1,4}$/.test(flight)) { setError('请输入正确航班号，例如 AA100、AC123 或 UAL100。'); return }
+      if (!/^(?=.*[A-Z])(?:[A-Z0-9]{2}|[A-Z]{3})\d{1,4}$/.test(flight)) { setError('Enter a valid flight number, such as AA100, AC123 or UAL100.'); return }
       query = { flight }
     } else if (mode === 'route') {
-      if (!/^[A-Z]{3}$/.test(origin) || !/^[A-Z]{3}$/.test(destination)) { setError('请输入三位机场代码，例如 JFK、LAX 或 YYZ。'); return }
-      if (origin === destination) { setError('出发机场和到达机场不能相同。'); return }
+      if (!/^[A-Z]{3}$/.test(origin) || !/^[A-Z]{3}$/.test(destination)) { setError('Enter a three-letter airport code, such as JFK, LAX or YYZ.'); return }
+      if (origin === destination) { setError('Departure and arrival airports must be different.'); return }
       query = { origin, destination }
     } else {
-      if (!/^[A-Z]{3}$/.test(airport)) { setError('请输入三位机场代码，例如 JFK 或 YYZ。'); return }
+      if (!/^[A-Z]{3}$/.test(airport)) { setError('Enter a three-letter airport code, such as JFK or YYZ.'); return }
       query = { [direction === 'departure' ? 'origin' : 'destination']: airport }
     }
     perform(query)
@@ -73,28 +73,28 @@ export default function FlightSearch({ config, preset, onNavigate, compact = fal
   const pages = Math.max(1, Math.ceil(flights.length / 6))
   return <div className="flight-search-workspace">
     <section className={`search-panel ${compact ? 'search-panel-home' : ''}`} aria-labelledby="search-title">
-      <div className="section-heading"><h2 id="search-title">{compact ? '查一趟航班，安心出发' : '航班动态查询'}</h2><span className="source-tag"><i />Aviationstack 当前数据</span></div>
-      <div className="search-tabs" role="group" aria-label="查询方式">{[['flight', 'plane', '按航班号'], ['route', 'swap', '按航线'], ['airport', 'pin', '机场动态']].map(([id, icon, label]) => <button type="button" key={id} aria-pressed={mode === id} className={mode === id ? 'active' : ''} onClick={() => { setMode(id); setError('') }}><Icon name={icon} size={18} />{label}</button>)}</div>
+      <div className="section-heading"><h2 id="search-title">{compact ? 'Find your flight. Travel prepared.' : 'Find a flight'}</h2><span className="source-tag"><i />Aviationstack current data</span></div>
+      <div className="search-tabs" role="group" aria-label="Search method">{[['flight', 'plane', 'Flight no.'], ['route', 'swap', 'Route'], ['airport', 'pin', 'Airport']].map(([id, icon, label]) => <button type="button" key={id} aria-pressed={mode === id} className={mode === id ? 'active' : ''} onClick={() => { setMode(id); setError('') }}><Icon name={icon} size={18} />{label}</button>)}</div>
       <form onSubmit={search} className={`search-form search-form-${mode}`}>
-        {mode === 'flight' && <label className="field flight-number-field"><span>航班号 <small>Flight number</small></span><div className="input-icon"><Icon name="plane" /><input aria-label="航班号" placeholder="例如 AA100 / AC123" value={input} onChange={e => setInput(e.target.value.toUpperCase())} maxLength={12} autoComplete="off" required /></div></label>}
-        {mode === 'route' && <><label className="field"><span>出发机场 <small>From</small></span><input aria-label="出发机场代码" list="airport-codes" value={origin} onChange={e => setOrigin(e.target.value.toUpperCase())} placeholder="JFK · 纽约" maxLength={3} required /></label><button type="button" className="swap-button" aria-label="交换出发和到达机场" onClick={() => { setOrigin(destination); setDestination(origin) }}><Icon name="swap" /></button><label className="field"><span>到达机场 <small>To</small></span><input aria-label="到达机场代码" list="airport-codes" value={destination} onChange={e => setDestination(e.target.value.toUpperCase())} placeholder="YYZ · 多伦多" maxLength={3} required /></label></>}
-        {mode === 'airport' && <><label className="field"><span>机场 <small>Airport</small></span><input aria-label="机场代码" list="airport-codes" placeholder="例如 JFK / YYZ" value={airport} onChange={e => setAirport(e.target.value.toUpperCase())} maxLength={3} required /></label><label className="field"><span>航班方向</span><select aria-label="航班方向" value={direction} onChange={e => setDirection(e.target.value)}><option value="departure">从该机场出发</option><option value="arrival">到达该机场</option></select></label></>}
-        <div className="search-period"><Icon name="clock" /><span>当前可查航班<small>不含历史 / 未来时刻表</small></span></div><button className="primary-button search-submit" disabled={busy}><Icon name="search" />{busy ? '查询中…' : '查询航班'}</button>
+        {mode === 'flight' && <label className="field flight-number-field"><span>Flight number</span><div className="input-icon"><Icon name="plane" /><input aria-label="Flight number" placeholder="For example, AA100 / AC123" value={input} onChange={e => setInput(e.target.value.toUpperCase())} maxLength={12} autoComplete="off" required /></div></label>}
+        {mode === 'route' && <><label className="field"><span>Departure airport</span><input aria-label="Departure airport code" list="airport-codes" value={origin} onChange={e => setOrigin(e.target.value.toUpperCase())} placeholder="JFK · New York" maxLength={3} required /></label><button type="button" className="swap-button" aria-label="Swap departure and arrival airports" onClick={() => { setOrigin(destination); setDestination(origin) }}><Icon name="swap" /></button><label className="field"><span>Arrival airport</span><input aria-label="Arrival airport code" list="airport-codes" value={destination} onChange={e => setDestination(e.target.value.toUpperCase())} placeholder="YYZ · Toronto" maxLength={3} required /></label></>}
+        {mode === 'airport' && <><label className="field"><span>Airport</span><input aria-label="Airport code" list="airport-codes" placeholder="For example, JFK / YYZ" value={airport} onChange={e => setAirport(e.target.value.toUpperCase())} maxLength={3} required /></label><label className="field"><span>Flight direction</span><select aria-label="Flight direction" value={direction} onChange={e => setDirection(e.target.value)}><option value="departure">Departures</option><option value="arrival">Arrivals</option></select></label></>}
+        <div className="search-period"><Icon name="clock" /><span>Current flights<small>No past / future schedules</small></span></div><button className="primary-button search-submit" disabled={busy}><Icon name="search" />{busy ? 'Searching…' : 'Search flights'}</button>
       </form>
-      <datalist id="airport-codes">{AIRPORTS.map(([code, cn, en]) => <option value={code} key={code}>{cn} · {en}</option>)}</datalist>
-      <div className="search-bottom"><span><Icon name="info" size={15} />点击查询更新，短时间重复查询使用缓存。动态以航空公司通知为准。</span>{config?.configured && <span className="configured-label"><Icon name="check" size={14} />数据服务已配置</span>}</div>
-      {config && !config.configured && <p className="warning-message" role="status">航班数据服务暂未配置，暂时不能查询。地图与本机行程仍可使用。</p>}
+      <datalist id="airport-codes">{AIRPORTS.map(([code, name]) => <option value={code} key={code}>{name}</option>)}</datalist>
+      <div className="search-bottom"><span><Icon name="info" size={15} />Search to update. Recent results may be cached. Follow official airline notices.</span>{config?.configured && <span className="configured-label"><Icon name="check" size={14} />Data service configured</span>}</div>
+      {config && !config.configured && <p className="warning-message" role="status">Flight data is not configured yet. The map and browser-local trips are still available.</p>}
       {error && <p className="error-message" role="alert"><Icon name="info" />{error}</p>}
     </section>
-    {!result && !busy && recent.length > 0 && <div className="recent-row"><span><Icon name="clock" size={15} />最近查询</span>{recent.map(r => <button key={JSON.stringify(r.query)} onClick={() => { const nextMode = r.query.flight ? 'flight' : r.query.origin && r.query.destination ? 'route' : 'airport'; setMode(nextMode); setInput(r.query.flight || ''); setOrigin(r.query.origin || ''); setDestination(r.query.destination || ''); setAirport(r.query.origin || r.query.destination || ''); setDirection(r.query.origin ? 'departure' : 'arrival'); perform(r.query, nextMode) }}>{r.label}<Icon name="arrow" size={13} /></button>)}</div>}
-    {busy && <div className="search-loading" role="status"><span className="spinner" /><strong>正在获取航班动态</strong><p>正在查询数据源，请稍候…</p></div>}
-    {result && <section className="results-section" aria-label="查询结果"><div className="section-heading"><div><h2>航班查询结果 <span className="count-badge">{result.flights.length}</span></h2><p className="muted">{result.provider} · 获取时间 {new Date(result.updatedAt).toLocaleString('zh-CN')} · {result.cached ? '缓存数据，非连续更新' : '本次查询获取'}</p></div><span className="outline-tag">机场当地时间</span></div>
-      {dates.length > 1 && <label className="returned-date-filter"><span>运营日期</span><select aria-label="结果运营日期" value={dateFilter} onChange={e => { setDateFilter(e.target.value); setPage(1) }}><option value="">全部返回日期</option>{dates.map(d => <option key={d} value={d}>{d}</option>)}</select><small>仅筛选已返回的记录，不额外查询</small></label>}
-      <div className="result-filters">{[['all', '全部'], ['active', '飞行中'], ['landed', '已到达'], ['abnormal', '延误 / 异常']].map(([id, label]) => <button key={id} className={status === id ? 'active' : ''} onClick={() => { setStatus(id); setPage(1) }}>{label}<span>{counts[id]}</span></button>)}</div>
-      {result.moreAvailable && <p className="warning-message">当前显示数据源返回的第一页，可能不是全部航班。可以按航班号缩小查询范围。</p>}
+    {!result && !busy && recent.length > 0 && <div className="recent-row"><span><Icon name="clock" size={15} />Recent searches</span>{recent.map(r => <button key={JSON.stringify(r.query)} onClick={() => { const nextMode = r.query.flight ? 'flight' : r.query.origin && r.query.destination ? 'route' : 'airport'; setMode(nextMode); setInput(r.query.flight || ''); setOrigin(r.query.origin || ''); setDestination(r.query.destination || ''); setAirport(r.query.origin || r.query.destination || ''); setDirection(r.query.origin ? 'departure' : 'arrival'); perform(r.query, nextMode) }}>{queryLabel(r.query)}<Icon name="arrow" size={13} /></button>)}</div>}
+    {busy && <div className="search-loading" role="status"><span className="spinner" /><strong>Retrieving flight status</strong><p>Contacting the data provider…</p></div>}
+    {result && <section className="results-section" aria-label="Search results"><div className="section-heading"><div><h2>Flight results <span className="count-badge">{result.flights.length}</span></h2><p className="muted">{result.provider} · Retrieved {new Date(result.updatedAt).toLocaleString('en-US')} · {result.cached ? 'Cached data, not a continuous feed' : 'Retrieved for this search'}</p></div><span className="outline-tag">Airport local time</span></div>
+      {dates.length > 1 && <label className="returned-date-filter"><span>Flight date</span><select aria-label="Result flight date" value={dateFilter} onChange={e => { setDateFilter(e.target.value); setPage(1) }}><option value="">All returned dates</option>{dates.map(d => <option key={d} value={d}>{d}</option>)}</select><small>Filters returned records only; no extra request</small></label>}
+      <div className="result-filters">{[['all', 'All'], ['active', 'In flight'], ['landed', 'Arrived'], ['abnormal', 'Delays / disruptions']].map(([id, label]) => <button key={id} className={status === id ? 'active' : ''} onClick={() => { setStatus(id); setPage(1) }}>{label}<span>{counts[id]}</span></button>)}</div>
+      {result.moreAvailable && <p className="warning-message">Only the first page from the provider is shown. It may not include all flights. Search by flight number to narrow the results.</p>}
       <div className="flight-results">{flights.slice((page - 1) * 6, page * 6).map((f, i) => <FlightCard key={`${f.identifier}-${f.date}-${i}`} flight={f} meta={result} onNavigate={onNavigate} />)}</div>
-      {!flights.length && <div className="empty-state"><Icon name="search" size={32} /><h3>这个分类下暂时没有航班</h3><p>试试切换到「全部」。</p></div>}
-      {pages > 1 && <div className="pagination"><button disabled={page <= 1} onClick={() => setPage(n => n - 1)}>上一页</button><span>{page} / {pages}</span><button disabled={page >= pages} onClick={() => setPage(n => n + 1)}>下一页</button></div>}
+      {!flights.length && <div className="empty-state"><Icon name="search" size={32} /><h3>No flights in this category</h3><p>Try switching to All.</p></div>}
+      {pages > 1 && <div className="pagination"><button disabled={page <= 1} onClick={() => setPage(n => n - 1)}>Previous</button><span>{page} / {pages}</span><button disabled={page >= pages} onClick={() => setPage(n => n + 1)}>Next</button></div>}
     </section>}
   </div>
 }
