@@ -47,7 +47,7 @@ async function getFlight(identifier, date) {
   return value
 }
 
-const server = http.createServer(async (req, res) => {
+async function handler(req, res) {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`)
   if (req.method === 'OPTIONS') return json(res, 204, {})
   if (url.pathname === '/api/health') return json(res, 200, { ok: true, provider: PROVIDER, now: new Date().toISOString() })
@@ -64,6 +64,10 @@ const server = http.createServer(async (req, res) => {
     catch (error) { return json(res, error.status || 503, { error: error.status ? error.message : 'Flight provider is not configured.' }) }
   }
   return json(res, 404, { error: 'Not found' })
-})
+}
 
-server.listen(PORT, () => console.log(`FlightIQ API listening on http://localhost:${PORT}`))
+module.exports = handler
+if (require.main === module) {
+  const server = http.createServer(handler)
+  server.listen(PORT, () => console.log(`FlightIQ API listening on http://localhost:${PORT}`))
+}
