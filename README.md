@@ -8,11 +8,11 @@ A travel workspace for current flight lookups, observed aircraft positions and b
 - **Current flight status** — Search by flight number, route or airport using the free Aviationstack flights endpoint. Source timestamps, cache labels and available flight dates stay visible. Filters and pagination are local.
 - **Aircraft map** — OpenSky positions on Leaflet/OpenStreetMap, directional aircraft icons, region selection and local callsign filtering.
 - **My trips** — Save query results or add a clearly labeled manual itinerary, remove records and refresh the exact saved date/route when available. Local browser storage only; no cloud sync or login is implied.
-- **Route on-time score** — Historical BTS samples, separate from current status. Filter by month, airline and airports; sort by score, on-time %, delay rate or flight count. Pagination (12 routes per page).
+- **Route on-time score** — Historical BTS samples, separate from current status. Filter by month, airline and airports; sort by score, on-time %, delay rate or flight count.
 - **Airline on-time rank** — Table of carriers with annual on-time % (from BTS Marketing rankings).
 - **Airport on-time rank** — Table of airports with codes and on-time %.
 - **Score breakdown** — Click any route to see a detailed panel: formula, five factor scores, weights, and contributions (on-time %, flight volume, monthly stability, baggage, fleet age).
-- **Data clarity** — Native selects use explicit light backgrounds and dark text. The original 2024 sample year is displayed only in historical analysis/help, not as the current flight-data year.
+- **Data clarity** — Native selects use explicit light backgrounds and dark text. 
 
 ---
 
@@ -63,8 +63,7 @@ The **FlightIQ Score** is a weighted composite of five factors, each normalized 
 
 ### 1. Prerequisites
 
-- Node.js (e.g. 18+)
-- Place the following in your **Downloads** folder (or set env vars; see below):
+- Node.js (e.g. 18+):
   - `Annual Airline On-Time Rankings 2003-2024.xlsx`
   - `Table 4 Ranking of Major Airport On-Time Arrival Performance Year-to-date through December 2003-Dec 2024.xlsx`
 - Place **12 monthly route CSVs** (`1.csv` … `12.csv`) in a folder (default: `~/Desktop/Unnamed Folder 2`). Set `ROUTES_CSV_DIR` if you use another path.
@@ -91,15 +90,6 @@ Then open **http://localhost:5173** (or the port Vite prints). The app loads:
 - `public/data/periodOptions.json`
 - `public/data/carrierBaggageRates.json` (optional)
 - `public/data/carrierFleetAge.json` (optional)
-
-### Environment variables (optional)
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `ROUTES_CSV_DIR` | `~/Desktop/Unnamed Folder 2` | Folder containing `1.csv` … `12.csv`. |
-| `AIRLINE_XLSX` | `~/Downloads/Annual Airline On-Time Rankings 2003-2024.xlsx` | Airline ranking file. |
-| `AIRPORT_XLSX` | `~/Downloads/Table 4 Ranking of Major Airport...xlsx` | Airport ranking file. |
-| `T_F41_CSV` | `~/Desktop/T_F41SCHEDULE_B43.csv` | BTS Form 41 fleet file for `build-fleet-age`. |
 
 ---
 
