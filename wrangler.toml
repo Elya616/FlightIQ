@@ -1,0 +1,7 @@
+name = "flightiq"
+compatibility_date = "2026-12-17"
+
+[vars]
+FLIGHT_PROVIDER = "aviationstack"
+AVIATIONSTACK_MONTHLY_LIMIT = "90"
+FLIGHT_CACHE_TTL_MS = "600000"
