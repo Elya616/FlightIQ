@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/build-sites.cjs",
     "preview": "vite preview",
     "build-data": "node scripts/build-data.cjs",
     "build-fleet-age": "node scripts/build-fleet-age.cjs",
